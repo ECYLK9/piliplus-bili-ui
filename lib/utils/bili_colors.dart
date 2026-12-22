@@ -32,6 +32,12 @@ abstract final class BiliColors {
   static const text3Dark = Color(0xFF757A81);
   static const lineDark = Color(0xFF2A2C30);
 
+  // 官方推荐理由 / 已关注浅橙标签色
+  static const tagOrangeBgLight = Color(0xFFFFF0E6);
+  static const tagOrangeTextLight = Color(0xFFFF6633);
+  static const tagOrangeBgDark = Color(0xFF3A2418);
+  static const tagOrangeTextDark = Color(0xFFFF8A4C);
+
   static const linkCyan = Color(0xFF23E5E3);
   static const linkPurple = Color(0xFFBD89FD);
   static const linkOrange = Color(0xFFFF8E29);

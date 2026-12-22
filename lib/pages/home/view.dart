@@ -39,7 +39,10 @@ class _HomePageState extends CommonPageState<HomePage>
     _colorScheme = ColorScheme.of(context);
   }
 
-  Widget _buildTabBar({required TabAlignment alignment}) {
+  Widget _buildTabBar({
+    required TabAlignment alignment,
+    bool isDesktop = false,
+  }) {
     return TabBar(
       controller: _homeController.tabController,
       tabs: _homeController.tabs.map((e) => Tab(text: e.label)).toList(),
@@ -48,7 +51,13 @@ class _HomePageState extends CommonPageState<HomePage>
       dividerHeight: 0,
       splashBorderRadius: Style.mdRadius,
       tabAlignment: alignment,
-      labelPadding: const EdgeInsets.symmetric(horizontal: 14),
+      labelPadding: EdgeInsets.symmetric(horizontal: isDesktop ? 16 : 14),
+      labelStyle: isDesktop
+          ? const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)
+          : null,
+      unselectedLabelStyle: isDesktop
+          ? const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w400)
+          : null,
       onTap: (_) {
         feedBack();
         if (!_homeController.tabController.indexIsChanging) {
@@ -111,34 +120,29 @@ class _HomePageState extends CommonPageState<HomePage>
         ],
       );
     } else {
-      topSection = DecoratedBox(
-        decoration: BoxDecoration(
-          color: _colorScheme.surface,
-          border: Border(
-            bottom: BorderSide(
-              width: 0.5,
-              color: _colorScheme.outlineVariant,
-            ),
-          ),
-        ),
+      topSection = ColoredBox(
+        color: _colorScheme.surface,
         child: SizedBox(
-          height: 48,
+          height: 56,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Row(
               children: [
                 if (hasTabs)
                   Expanded(
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: _buildTabBar(alignment: TabAlignment.start),
+                      child: _buildTabBar(
+                        alignment: TabAlignment.start,
+                        isDesktop: true,
+                      ),
                     ),
                   )
                 else
                   const Spacer(),
                 const SizedBox(width: 16),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 240),
+                SizedBox(
+                  width: 260,
                   child: searchBar(isDesktop: true),
                 ),
               ],
@@ -227,7 +231,7 @@ class _HomePageState extends CommonPageState<HomePage>
         ? BiliColors.bgPageLight
         : BiliColors.bgSubtleDark;
     return SizedBox(
-      height: 34,
+      height: isDesktop ? 36 : 34,
       child: Material(
         borderRadius: borderRadius,
         color: fillColor,
@@ -242,46 +246,65 @@ class _HomePageState extends CommonPageState<HomePage>
                 ? {'hintText': _homeController.defaultSearch.value}
                 : null,
           ),
-          child: DecoratedBox(
-            decoration: isDesktop
-                ? BoxDecoration(
-                    borderRadius: borderRadius,
-                    border: Border.all(
-                      width: 0.5,
-                      color: _colorScheme.outlineVariant,
+          child: isDesktop
+              ? Row(
+                  children: [
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Obx(
+                        () {
+                          final text = _homeController.defaultSearch.value;
+                          return Text(
+                            text.isEmpty ? '搜索你感兴趣的视频' : text,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: _colorScheme.outline,
+                            ),
+                          );
+                        },
+                      ),
                     ),
-                  )
-                : const BoxDecoration(),
-            child: Row(
-              children: [
-                const SizedBox(width: 12),
-                Icon(
-                  Icons.search_rounded,
-                  size: 17,
-                  color: _colorScheme.outline,
-                  semanticLabel: '搜索',
+                    const SizedBox(width: 8),
+                    Icon(
+                      Icons.search_rounded,
+                      size: 18,
+                      color: _colorScheme.onSurfaceVariant,
+                      semanticLabel: '搜索',
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                )
+              : Row(
+                  children: [
+                    const SizedBox(width: 12),
+                    Icon(
+                      Icons.search_rounded,
+                      size: 17,
+                      color: _colorScheme.outline,
+                      semanticLabel: '搜索',
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Obx(
+                        () {
+                          final text = _homeController.defaultSearch.value;
+                          return Text(
+                            text.isEmpty ? '搜索视频、番剧或UP主' : text,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: _colorScheme.outline,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                 ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Obx(
-                    () {
-                      final text = _homeController.defaultSearch.value;
-                      return Text(
-                        text.isEmpty ? '搜索视频、番剧或UP主' : text,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: _colorScheme.outline,
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ],
-            ),
-          ),
         ),
       ),
     );

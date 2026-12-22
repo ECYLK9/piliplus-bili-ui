@@ -181,11 +181,15 @@ abstract final class Pref {
   static int get previewQ =>
       _setting.get(SettingBoxKey.previewQuality, defaultValue: 100);
 
-  static double get smallCardWidth =>
-      _setting.get(SettingBoxKey.smallCardWidth, defaultValue: 230.0);
+  static double get smallCardWidth => _setting.get(
+    SettingBoxKey.smallCardWidth,
+    defaultValue: PlatformUtils.isDesktop ? 310.0 : 230.0,
+  );
 
-  static double get recommendCardWidth =>
-      _setting.get(SettingBoxKey.recommendCardWidth, defaultValue: 230.0);
+  static double get recommendCardWidth => _setting.get(
+    SettingBoxKey.recommendCardWidth,
+    defaultValue: PlatformUtils.isDesktop ? 310.0 : 230.0,
+  );
 
   static UpPanelPosition get upPanelPosition =>
       UpPanelPosition.values[_setting.get(

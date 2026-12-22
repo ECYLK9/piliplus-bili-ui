@@ -1,4 +1,5 @@
 import 'package:PiliPlus/models/common/badge_type.dart';
+import 'package:PiliPlus/utils/bili_colors.dart';
 import 'package:PiliPlus/utils/extension/string_ext.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:material_ui/material_ui.dart';
@@ -53,8 +54,12 @@ class PBadge extends StatelessWidget {
         bgColor = colorScheme.primary;
         color = colorScheme.onPrimary;
       case PBadgeType.secondary:
-        bgColor = colorScheme.secondaryContainer.withValues(alpha: 0.5);
-        color = colorScheme.onSecondaryContainer;
+        bgColor = colorScheme.isLight
+            ? BiliColors.tagOrangeBgLight
+            : BiliColors.tagOrangeBgDark;
+        color = colorScheme.isLight
+            ? BiliColors.tagOrangeTextLight
+            : BiliColors.tagOrangeTextDark;
       case PBadgeType.gray:
         bgColor = Colors.black45;
         color = Colors.white;

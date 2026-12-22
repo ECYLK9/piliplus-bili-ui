@@ -33,10 +33,15 @@ class _RcmdPageState extends State<RcmdPage>
   Widget build(BuildContext context) {
     super.build(context);
     final colorScheme = ColorScheme.of(context);
-    final feedBg = colorScheme.isLight
-        ? BiliColors.bgPageLight
-        : BiliColors.bgPageDark;
-    final hPadding = PlatformUtils.isMobile ? 8.0 : 14.0;
+    final isDesktop = PlatformUtils.isDesktop;
+    final feedBg = isDesktop
+        ? colorScheme.surface
+        : (colorScheme.isLight
+              ? BiliColors.bgPageLight
+              : BiliColors.bgPageDark);
+    final EdgeInsets listPadding = isDesktop
+        ? const EdgeInsets.fromLTRB(28, 16, 28, 100)
+        : const EdgeInsets.fromLTRB(8, Style.cardSpace, 8, 100);
     final child = ColoredBox(
       color: feedBg,
       child: refreshIndicator(
@@ -47,7 +52,7 @@ class _RcmdPageState extends State<RcmdPage>
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             SliverPadding(
-              padding: .fromLTRB(hPadding, Style.cardSpace, hPadding, 100),
+              padding: listPadding,
               sliver: Obx(
                 () => _buildBody(colorScheme, controller.loadingState.value),
               ),
@@ -99,11 +104,13 @@ class _RcmdPageState extends State<RcmdPage>
   }
 
   late final gridDelegate = SliverGridDelegateWithExtentAndRatio(
-    mainAxisSpacing: PlatformUtils.isMobile ? 8.0 : 12.0,
-    crossAxisSpacing: PlatformUtils.isMobile ? 8.0 : 12.0,
+    mainAxisSpacing: PlatformUtils.isDesktop ? 24.0 : 8.0,
+    crossAxisSpacing: PlatformUtils.isDesktop ? 20.0 : 8.0,
     maxCrossAxisExtent: Pref.recommendCardWidth,
     childAspectRatio: Style.aspectRatio,
-    mainAxisExtent: MediaQuery.textScalerOf(context).scale(74),
+    mainAxisExtent: MediaQuery.textScalerOf(
+      context,
+    ).scale(PlatformUtils.isDesktop ? 86 : 74),
   );
 
   Widget _buildBody(

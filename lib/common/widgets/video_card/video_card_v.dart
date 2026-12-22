@@ -81,46 +81,81 @@ class VideoCardV extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDesktop = PlatformUtils.isDesktop;
     void onLongPress() => imageSaveDialog(
       title: videoItem.title,
       cover: videoItem.cover,
       bvid: videoItem.bvid,
     );
+    final coverBorderRadius = isDesktop
+        ? const BorderRadius.all(Radius.circular(8))
+        : const BorderRadius.vertical(top: Style.imgRadius);
+
+    final inner = InkWell(
+      onTap: onPushDetail,
+      onLongPress: onLongPress,
+      onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
+      borderRadius: isDesktop
+          ? const BorderRadius.all(Radius.circular(8))
+          : Style.mdRadius,
+      hoverColor: isDesktop ? Colors.transparent : null,
+      child: Column(
+        crossAxisAlignment: .start,
+        children: [
+          ClipRRect(
+            borderRadius: coverBorderRadius,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                AspectRatio(
+                  aspectRatio: Style.aspectRatio,
+                  child: NetworkImgLayer.adaptive(
+                    src: videoItem.cover,
+                    borderRadius: coverBorderRadius,
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: _buildCoverOverlay(isDesktop: isDesktop),
+                ),
+              ],
+            ),
+          ),
+          content(context, isDesktop: isDesktop),
+        ],
+      ),
+    );
+
+    if (isDesktop) {
+      return _DesktopHoverVideoCard(
+        menu: videoItem.goto == 'av'
+            ? Positioned(
+                right: -4,
+                bottom: -2,
+                width: 28,
+                height: 28,
+                child: VideoPopupMenu(
+                  iconSize: 16,
+                  videoItem: videoItem,
+                  onRemove: onRemove,
+                ),
+              )
+            : null,
+        child: Material(
+          type: MaterialType.transparency,
+          child: inner,
+        ),
+      );
+    }
+
     return Stack(
       clipBehavior: Clip.none,
       children: [
         Card(
           clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onPushDetail,
-            onLongPress: onLongPress,
-            onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
-            borderRadius: Style.mdRadius,
-            child: Column(
-              crossAxisAlignment: .start,
-              children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    AspectRatio(
-                      aspectRatio: Style.aspectRatio,
-                      child: NetworkImgLayer.adaptive(
-                        src: videoItem.cover,
-                        borderRadius: const .vertical(top: Style.imgRadius),
-                      ),
-                    ),
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: _buildCoverOverlay(),
-                    ),
-                  ],
-                ),
-                content(context),
-              ],
-            ),
-          ),
+          child: inner,
         ),
         if (videoItem.goto == 'av')
           Positioned(
@@ -138,11 +173,13 @@ class VideoCardV extends StatelessWidget {
     );
   }
 
-  Widget _buildCoverOverlay() {
+  Widget _buildCoverOverlay({bool isDesktop = false}) {
     return IgnorePointer(
       child: Container(
-        height: 36,
-        padding: const .fromLTRB(6, 10, 6, 5),
+        height: isDesktop ? 38 : 36,
+        padding: isDesktop
+            ? const EdgeInsets.fromLTRB(8, 12, 8, 6)
+            : const EdgeInsets.fromLTRB(6, 10, 6, 5),
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
@@ -159,23 +196,23 @@ class VideoCardV extends StatelessWidget {
               type: .play,
               value: videoItem.stat.view,
               color: Colors.white,
-              iconSize: 13,
+              iconSize: isDesktop ? 13.5 : 13,
             ),
             if (videoItem.goto != 'picture') ...[
-              const SizedBox(width: 6),
+              SizedBox(width: isDesktop ? 8 : 6),
               StatWidget(
                 type: .danmaku,
                 value: videoItem.stat.danmu,
                 color: Colors.white,
-                iconSize: 13,
+                iconSize: isDesktop ? 13.5 : 13,
               ),
             ],
             const Spacer(),
             if (videoItem.duration > 0)
               Text(
                 DurationUtils.formatDuration(videoItem.duration),
-                style: const TextStyle(
-                  fontSize: 11,
+                style: TextStyle(
+                  fontSize: isDesktop ? 11.5 : 11,
                   height: 1.1,
                   color: Colors.white,
                   fontWeight: FontWeight.w500,
@@ -210,7 +247,7 @@ class VideoCardV extends StatelessWidget {
     );
   }
 
-  Widget content(BuildContext context) {
+  Widget content(BuildContext context, {bool isDesktop = false}) {
     final theme = Theme.of(context);
     final hasSpecialBadge =
         videoItem.goto == 'bangumi' ||
@@ -226,7 +263,9 @@ class VideoCardV extends StatelessWidget {
         : '';
     return Expanded(
       child: Padding(
-        padding: const .fromLTRB(7, 6, 7, 6),
+        padding: isDesktop
+            ? const EdgeInsets.only(top: 9, bottom: 2)
+            : const EdgeInsets.fromLTRB(7, 6, 7, 6),
         child: Column(
           crossAxisAlignment: .start,
           children: [
@@ -236,8 +275,8 @@ class VideoCardV extends StatelessWidget {
                 maxLines: 2,
                 overflow: .ellipsis,
                 style: TextStyle(
-                  fontSize: 13.5,
-                  height: 1.36,
+                  fontSize: isDesktop ? 14.5 : 13.5,
+                  height: isDesktop ? 1.4 : 1.36,
                   fontWeight: FontWeight.w500,
                   color: theme.colorScheme.onSurface,
                 ),
@@ -288,12 +327,13 @@ class VideoCardV extends StatelessWidget {
                     semanticsLabel: 'UP：${videoItem.owner.name}',
                     style: TextStyle(
                       height: 1.3,
-                      fontSize: 11.5,
+                      fontSize: isDesktop ? 12.5 : 11.5,
                       color: theme.colorScheme.outline,
                     ),
                   ),
                 ),
-                if (videoItem.goto == 'av') const SizedBox(width: 14),
+                if (videoItem.goto == 'av')
+                  SizedBox(width: isDesktop ? 18 : 14),
               ],
             ),
           ],
@@ -304,4 +344,36 @@ class VideoCardV extends StatelessWidget {
 
   static final shortFormat = DateFormat('M-d');
   static final longFormat = DateFormat('yy-M-d');
+}
+
+class _DesktopHoverVideoCard extends StatefulWidget {
+  const _DesktopHoverVideoCard({
+    required this.child,
+    this.menu,
+  });
+
+  final Widget child;
+  final Widget? menu;
+
+  @override
+  State<_DesktopHoverVideoCard> createState() => _DesktopHoverVideoCardState();
+}
+
+class _DesktopHoverVideoCardState extends State<_DesktopHoverVideoCard> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          widget.child,
+          if (widget.menu != null && _hovered) widget.menu!,
+        ],
+      ),
+    );
+  }
 }

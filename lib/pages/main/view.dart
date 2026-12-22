@@ -282,7 +282,7 @@ class _MainAppState extends PopScopeState<MainApp>
 
   Widget _sideBar() {
     final hideLabel = _mainController.hideSideBarLabel;
-    final railWidth = (hideLabel ? 60.0 : 68.0) + _padding.left;
+    final railWidth = (hideLabel ? 56.0 : 64.0) + _padding.left;
     final sideBg = _colorScheme.isLight
         ? BiliColors.bgSubtleLight
         : const Color(0xFF141517);
@@ -293,39 +293,29 @@ class _MainAppState extends PopScopeState<MainApp>
         width: railWidth,
         child: Padding(
           padding: .only(
-            top: 16 + _padding.top,
+            top: 14 + _padding.top,
             left: _padding.left,
             bottom: 14 + _padding.bottom,
           ),
           child: Column(
             children: [
-              userAvatar(
-                colorScheme: _colorScheme,
-                mainController: _mainController,
-              ),
-              const SizedBox(height: 18),
               if (_mainController.navigationBars.length > 1)
                 Expanded(
                   child: Obx(() {
                     final selectedIdx = _mainController.selectedIndex.value;
                     return ListView.separated(
-                      padding: const .symmetric(horizontal: 8),
+                      padding: const .symmetric(horizontal: 6),
                       physics: const ClampingScrollPhysics(),
                       itemCount: _mainController.navigationBars.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 6),
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (context, index) {
                         final item = _mainController.navigationBars[index];
                         final selected = selectedIdx == index;
                         final fgColor = selected
                             ? _colorScheme.primary
                             : _colorScheme.onSurfaceVariant;
-                        final bgColor = selected
-                            ? (_colorScheme.isLight
-                                  ? Colors.white
-                                  : BiliColors.bgCardDark)
-                            : Colors.transparent;
                         return Material(
-                          color: bgColor,
+                          color: Colors.transparent,
                           borderRadius: const .all(.circular(8)),
                           child: InkWell(
                             borderRadius: const .all(.circular(8)),
@@ -377,8 +367,13 @@ class _MainAppState extends PopScopeState<MainApp>
                 const Spacer(),
               Column(
                 mainAxisSize: .min,
-                spacing: 4,
+                spacing: 6,
                 children: [
+                  userAvatar(
+                    colorScheme: _colorScheme,
+                    mainController: _mainController,
+                  ),
+                  const SizedBox(height: 2),
                   msgBadge(_mainController),
                   IconButton(
                     tooltip: '搜索',

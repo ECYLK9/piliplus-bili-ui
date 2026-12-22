@@ -53,10 +53,13 @@ class _LivePageState extends State<LivePage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final feedBg = colorScheme.isLight
-        ? BiliColors.bgPageLight
-        : BiliColors.bgPageDark;
-    final hPadding = PlatformUtils.isMobile ? 8.0 : 14.0;
+    final isDesktop = PlatformUtils.isDesktop;
+    final feedBg = isDesktop
+        ? colorScheme.surface
+        : (colorScheme.isLight
+              ? BiliColors.bgPageLight
+              : BiliColors.bgPageDark);
+    final hPadding = isDesktop ? 28.0 : 8.0;
     return ColoredBox(
       color: feedBg,
       child: refreshIndicator(
@@ -68,7 +71,12 @@ class _LivePageState extends State<LivePage>
           slivers: [
             Obx(() => _buildTop(controller.topState.value)),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(hPadding, 8, hPadding, 100),
+              padding: EdgeInsets.fromLTRB(
+                hPadding,
+                isDesktop ? 16 : 8,
+                hPadding,
+                100,
+              ),
               sliver: Obx(() => _buildBody(controller.loadingState.value)),
             ),
           ],
@@ -200,11 +208,11 @@ class _LivePageState extends State<LivePage>
   }
 
   late final gridDelegate = SliverGridDelegateWithExtentAndRatio(
-    mainAxisSpacing: PlatformUtils.isMobile ? 8.0 : 12.0,
-    crossAxisSpacing: PlatformUtils.isMobile ? 8.0 : 12.0,
+    mainAxisSpacing: PlatformUtils.isDesktop ? 24.0 : 8.0,
+    crossAxisSpacing: PlatformUtils.isDesktop ? 20.0 : 8.0,
     maxCrossAxisExtent: Grid.smallCardWidth,
     childAspectRatio: Style.aspectRatio,
-    mainAxisExtent: textScaler.scale(76),
+    mainAxisExtent: textScaler.scale(PlatformUtils.isDesktop ? 84 : 76),
   );
 
   Widget _buildBody(LoadingState<List?> loadingState) {

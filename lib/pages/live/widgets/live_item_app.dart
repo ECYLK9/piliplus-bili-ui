@@ -26,45 +26,61 @@ class LiveCardVApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDesktop = PlatformUtils.isDesktop;
     void onLongPress() => imageSaveDialog(
       title: item.title,
       cover: showFirstFrame ? item.systemCover : item.cover,
     );
-    return Stack(
-      children: [
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => PageUtils.toLiveRoom(item.roomid),
-            onLongPress: onLongPress,
-            onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
-            borderRadius: Style.mdRadius,
-            child: Column(
-              crossAxisAlignment: .start,
+    final coverBorderRadius = isDesktop
+        ? const BorderRadius.all(Radius.circular(8))
+        : const BorderRadius.vertical(top: Style.imgRadius);
+    final inner = InkWell(
+      onTap: () => PageUtils.toLiveRoom(item.roomid),
+      onLongPress: onLongPress,
+      onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
+      borderRadius: isDesktop
+          ? const BorderRadius.all(Radius.circular(8))
+          : Style.mdRadius,
+      hoverColor: Colors.transparent,
+      child: Column(
+        crossAxisAlignment: .start,
+        children: [
+          ClipRRect(
+            borderRadius: coverBorderRadius,
+            child: Stack(
+              clipBehavior: Clip.none,
               children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    AspectRatio(
-                      aspectRatio: Style.aspectRatio,
-                      child: NetworkImgLayer.adaptive(
-                        src: showFirstFrame ? item.systemCover : item.cover,
-                        borderRadius: const .vertical(top: Style.imgRadius),
-                      ),
-                    ),
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: videoStat(),
-                    ),
-                  ],
+                AspectRatio(
+                  aspectRatio: Style.aspectRatio,
+                  child: NetworkImgLayer.adaptive(
+                    src: showFirstFrame ? item.systemCover : item.cover,
+                    borderRadius: coverBorderRadius,
+                  ),
                 ),
-                liveContent(theme),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: videoStat(),
+                ),
               ],
             ),
           ),
-        ),
+          liveContent(theme, isDesktop: isDesktop),
+        ],
+      ),
+    );
+    return Stack(
+      children: [
+        isDesktop
+            ? Material(
+                type: MaterialType.transparency,
+                child: inner,
+              )
+            : Card(
+                clipBehavior: Clip.antiAlias,
+                child: inner,
+              ),
         if (!item.feedback.isNullOrEmpty)
           Positioned(
             right: -5,
@@ -151,10 +167,12 @@ class LiveCardVApp extends StatelessWidget {
     );
   }
 
-  Widget liveContent(ThemeData theme) {
+  Widget liveContent(ThemeData theme, {bool isDesktop = false}) {
     return Expanded(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(5, 8, 5, 4),
+        padding: isDesktop
+            ? const EdgeInsets.only(top: 8, bottom: 2)
+            : const EdgeInsets.fromLTRB(5, 8, 5, 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
