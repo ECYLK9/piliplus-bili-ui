@@ -40,4 +40,5 @@
 ## 致谢与协议
 
 - 上游项目：[bggRGjQaUbCoE/PiliPlus](https://github.com/bggRGjQaUbCoE/PiliPlus)
+- 开发方式：使用 **Google Antigravity** 搭配 **Gemini 4** 系列模型协助开发改造。
 - 开源协议：遵循原项目 **[GPL-3.0](LICENSE)** 协议。本项目仅作界面学习与个人使用，与哔哩哔哩官方无关。
