@@ -189,7 +189,9 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
     }
 
     return SliverPadding(
-      padding: const .fromLTRB(Style.safeSpace, 10, Style.safeSpace, 0),
+      padding: (!isPortrait && PlatformUtils.isDesktop)
+          ? const EdgeInsets.fromLTRB(18, 14, 18, 12)
+          : const EdgeInsets.fromLTRB(Style.safeSpace, 10, Style.safeSpace, 0),
       sliver: SliverUgcIntro(
         child: UgcIntroLayout(
           isPortrait: isPortrait,
@@ -258,7 +260,14 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
   }
 
   List<Widget> _infos(VideoDetailData videoDetail) => [
-    const SizedBox(height: 8, width: .infinity),
+    if (PlatformUtils.isDesktop)
+      Divider(
+        height: 16,
+        thickness: 0.5,
+        color: colorScheme.outlineVariant,
+      )
+    else
+      const SizedBox(height: 8, width: .infinity),
     Row(
       spacing: 12,
       mainAxisSize: .min,
@@ -407,14 +416,24 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
       if (isSelectable) {
         return SelectionText.rich(
           textSpan,
-          style: const TextStyle(fontSize: 16),
+          style: TextStyle(
+            fontSize: 17.5,
+            fontWeight: FontWeight.w600,
+            height: 1.4,
+            color: colorScheme.onSurface,
+          ),
         );
       }
       return Text.rich(
         textSpan,
         maxLines: isExpand ? null : 2,
         overflow: isExpand ? null : .ellipsis,
-        style: const TextStyle(fontSize: 16),
+        style: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          height: 1.4,
+          color: colorScheme.onSurface,
+        ),
       );
     }
 

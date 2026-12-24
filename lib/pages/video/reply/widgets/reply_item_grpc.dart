@@ -39,6 +39,7 @@ import 'package:PiliPlus/pages/video/reply/widgets/zan_grpc.dart';
 import 'package:PiliPlus/pages/video/reply_reply/tree.dart';
 import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/app_scheme.dart';
+import 'package:PiliPlus/utils/bili_colors.dart';
 import 'package:PiliPlus/utils/bili_utils.dart';
 import 'package:PiliPlus/utils/color_utils.dart';
 import 'package:PiliPlus/utils/danmaku_utils.dart';
@@ -260,8 +261,9 @@ class ReplyItemGrpc extends StatelessWidget {
     Widget? replies;
     final divider = needsDivider
         ? Divider(
-            height: 0.3,
-            color: colorScheme.outline.withValues(alpha: 0.08),
+            height: 0.5,
+            thickness: 0.5,
+            color: colorScheme.outlineVariant,
           )
         : null;
 
@@ -306,7 +308,11 @@ class ReplyItemGrpc extends StatelessWidget {
         maxLines: maxLines,
         overflow: overflow,
         primary: colorScheme.primary,
-        style: const TextStyle(height: 1.75, fontSize: 14),
+        style: TextStyle(
+          height: 1.55,
+          fontSize: 14.5,
+          color: colorScheme.onSurface,
+        ),
         TextSpan(
           children: [
             if (replyControl.isUpTop) ...[
@@ -446,8 +452,9 @@ class ReplyItemGrpc extends StatelessWidget {
               style: TextStyle(
                 color: (vip.status > 0 && vip.type == 2)
                     ? colorScheme.vipColor
-                    : colorScheme.outline,
+                    : colorScheme.onSurfaceVariant,
                 fontSize: 13,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -613,22 +620,20 @@ class ReplyItemGrpc extends StatelessWidget {
     }
 
     return Row(
-      spacing: 2,
+      spacing: 4,
       children: [
-        if (onReply != null)
+        ZanButtonGrpc(replyItem: replyItem),
+        if (onReply != null) ...[
+          const SizedBox(width: 6),
           _replyTextButton(
             label: '回复',
             textStyle: textStyle,
-            icon: Icon(
-              Icons.reply,
-              size: 18,
-              color: colorScheme.outline.withValues(alpha: 0.8),
-            ),
             onPressed: () {
               feedBack();
               onReply!(replyItem);
             },
           ),
+        ],
         if (replyControl.translationSwitch ==
             .TRANSLATION_SWITCH_SHOW_TRANSLATION)
           _buildTranslateBtn(
@@ -638,15 +643,39 @@ class ReplyItemGrpc extends StatelessWidget {
             textStyle,
           )
         else if (replyControl.cardLabels.isNotEmpty)
-          Text(
-            dialogBtn != null
-                ? replyControl.cardLabels.first.textContent
-                : replyControl.cardLabels.map((e) => e.textContent).join('  '),
-            style: textStyle.copyWith(color: colorScheme.secondary),
+          Flexible(
+            child: Wrap(
+              spacing: 4,
+              runSpacing: 2,
+              children: [
+                for (final label
+                    in dialogBtn != null
+                        ? replyControl.cardLabels.take(1)
+                        : replyControl.cardLabels)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colorScheme.onInverseSurface,
+                      borderRadius: const BorderRadius.all(Radius.circular(4)),
+                    ),
+                    child: Text(
+                      label.textContent,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        height: 1.2,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ?dialogBtn,
-        const Spacer(),
-        ZanButtonGrpc(replyItem: replyItem),
       ],
     );
   }
@@ -661,7 +690,9 @@ class ReplyItemGrpc extends StatelessWidget {
 
     return Material(
       animationDuration: Duration.zero,
-      color: colorScheme.onInverseSurface,
+      color: colorScheme.isLight
+          ? BiliColors.bgSubtleLight
+          : BiliColors.bgCardDark,
       borderRadius: const BorderRadius.all(Radius.circular(6)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -714,9 +745,9 @@ class ReplyItemGrpc extends StatelessWidget {
         padding: padding,
         child: TextEllipsis.rich(
           style: TextStyle(
-            height: 1.6,
-            fontSize: 14,
-            color: colorScheme.onSurface.withValues(alpha: 0.85),
+            height: 1.5,
+            fontSize: 13,
+            color: colorScheme.onSurface.withValues(alpha: 0.9),
           ),
           overflow: TextOverflow.ellipsis,
           maxLines: 2,
@@ -724,7 +755,7 @@ class ReplyItemGrpc extends StatelessWidget {
             children: [
               TextSpan(
                 text: childReply.member.name,
-                style: TextStyle(color: colorScheme.primary),
+                style: TextStyle(color: colorScheme.blue),
                 recognizer: NoDeadlineTapGestureRecognizer()
                   ..onTap = () {
                     feedBack();
@@ -790,8 +821,8 @@ class ReplyItemGrpc extends StatelessWidget {
                   ),
                 ),
               TextSpan(
-                text: '共${replyItem.count}条回复',
-                style: TextStyle(color: colorScheme.primary),
+                text: '共${replyItem.count}条回复 >',
+                style: TextStyle(color: colorScheme.blue),
               ),
             ],
           ),

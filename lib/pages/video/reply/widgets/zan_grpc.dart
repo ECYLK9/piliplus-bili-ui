@@ -120,35 +120,16 @@ class ZanButtonGrpc extends StatelessWidget {
       isProcessing = false;
     }
 
+    final likeCount = replyItem.like.toInt();
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          height: 32,
+          height: 28,
           child: TextButton(
-            style: const ButtonStyle(
-              visualDensity: .compact,
-              tapTargetSize: .shrinkWrap,
-              padding: WidgetStatePropertyAll(.zero),
-              minimumSize: WidgetStatePropertyAll(.square(40)),
+            style: style.copyWith(
+              minimumSize: const WidgetStatePropertyAll(Size(30, 28)),
             ),
-            onPressed: isLogin
-                ? () => wrapProcessing(onHateReply)
-                : _toastNotLogin,
-            child: Icon(
-              isDislike
-                  ? FontAwesomeIcons.solidThumbsDown
-                  : FontAwesomeIcons.thumbsDown,
-              size: 16,
-              color: isDislike ? primary : outline,
-              semanticLabel: isDislike ? '已踩' : '点踩',
-            ),
-          ),
-        ),
-        SizedBox(
-          height: 32,
-          child: TextButton(
-            style: style,
             onPressed: isLogin
                 ? () => wrapProcessing(onLikeReply)
                 : _toastNotLogin,
@@ -159,18 +140,41 @@ class ZanButtonGrpc extends StatelessWidget {
                   isLike
                       ? FontAwesomeIcons.solidThumbsUp
                       : FontAwesomeIcons.thumbsUp,
-                  size: 16,
+                  size: 14.5,
                   color: isLike ? primary : outline,
                   semanticLabel: isLike ? '已赞' : '点赞',
                 ),
-                Text(
-                  NumUtils.numFormat(replyItem.like.toInt()),
-                  style: TextStyle(
-                    color: isLike ? primary : outline,
-                    fontSize: theme.textTheme.labelSmall!.fontSize,
+                if (likeCount > 0)
+                  Text(
+                    NumUtils.numFormat(likeCount),
+                    style: TextStyle(
+                      color: isLike ? primary : outline,
+                      fontSize: 12,
+                    ),
                   ),
-                ),
               ],
+            ),
+          ),
+        ),
+        SizedBox(
+          height: 28,
+          child: TextButton(
+            style: const ButtonStyle(
+              visualDensity: .compact,
+              tapTargetSize: .shrinkWrap,
+              padding: WidgetStatePropertyAll(.zero),
+              minimumSize: WidgetStatePropertyAll(Size(30, 28)),
+            ),
+            onPressed: isLogin
+                ? () => wrapProcessing(onHateReply)
+                : _toastNotLogin,
+            child: Icon(
+              isDislike
+                  ? FontAwesomeIcons.solidThumbsDown
+                  : FontAwesomeIcons.thumbsDown,
+              size: 14.5,
+              color: isDislike ? primary : outline,
+              semanticLabel: isDislike ? '已踩' : '点踩',
             ),
           ),
         ),

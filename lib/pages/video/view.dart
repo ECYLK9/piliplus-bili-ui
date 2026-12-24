@@ -1212,34 +1212,45 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         layoutType: layoutType,
         appBar: removeAppBar(isFullScreen) ? null : appBar,
         player: videoPlayer(),
-        body: MiniScaffold(
-          key: videoDetailController.childKey,
-          body: ScaffoldLayout(
-            appBar: buildTabBar(
-              introText: '相关视频',
-              showIntro: videoDetailController.isFileSource ? true : showIntro,
+        body: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(
+              left: BorderSide(
+                width: 0.5,
+                color: colorScheme.outlineVariant,
+              ),
             ),
-            body: tabBarView(
-              controller: videoDetailController.tabCtr,
-              children: [
-                if (videoDetailController.isFileSource)
-                  localIntroPanel()
-                else if (showIntro)
-                  KeepAliveWrapper(
-                    child: CustomScrollView(
-                      key: const PageStorageKey(CommonIntroController),
-                      controller: videoDetailController.effectiveIntroScrollCtr,
-                      slivers: [
-                        RelatedVideoPanel(
-                          key: videoRelatedKey,
-                          heroTag: heroTag,
-                        ),
-                      ],
+          ),
+          child: MiniScaffold(
+            key: videoDetailController.childKey,
+            body: ScaffoldLayout(
+              appBar: buildTabBar(
+                introText: '相关视频',
+                showIntro: videoDetailController.isFileSource ? true : showIntro,
+              ),
+              body: tabBarView(
+                controller: videoDetailController.tabCtr,
+                children: [
+                  if (videoDetailController.isFileSource)
+                    localIntroPanel()
+                  else if (showIntro)
+                    KeepAliveWrapper(
+                      child: CustomScrollView(
+                        key: const PageStorageKey(CommonIntroController),
+                        controller:
+                            videoDetailController.effectiveIntroScrollCtr,
+                        slivers: [
+                          RelatedVideoPanel(
+                            key: videoRelatedKey,
+                            heroTag: heroTag,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                if (videoDetailController.showReply) videoReplyPanel(),
-                if (_shouldShowSeasonPanel) seasonPanel,
-              ],
+                  if (videoDetailController.showReply) videoReplyPanel(),
+                  if (_shouldShowSeasonPanel) seasonPanel,
+                ],
+              ),
             ),
           ),
         ),
@@ -1316,8 +1327,16 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         indicator: flag ? const BoxDecoration() : null,
         labelColor: flag ? colorScheme.onSurface : null,
         labelStyle:
-            TabBarTheme.of(context).labelStyle?.copyWith(fontSize: 13) ??
-            const TextStyle(fontSize: 13),
+            TabBarTheme.of(context).labelStyle?.copyWith(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w600,
+            ) ??
+            const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+        unselectedLabelStyle:
+            TabBarTheme.of(context).unselectedLabelStyle?.copyWith(
+              fontSize: 14,
+            ) ??
+            const TextStyle(fontSize: 14),
         onTap: (value) {
           void animToTop() {
             if (onTap != null) {

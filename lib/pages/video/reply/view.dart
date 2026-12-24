@@ -1,20 +1,19 @@
 import 'package:PiliPlus/common/skeleton/video_reply.dart';
 import 'package:PiliPlus/common/sliver_single_child_delegate.dart';
-import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/flutter/refresh_indicator.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
-import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliPlus/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:PiliPlus/common/widgets/view_safe_area.dart';
 import 'package:PiliPlus/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, MainListReply;
 import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/pages/common/fab_mixin.dart';
+import 'package:PiliPlus/models/common/reply/reply_sort_type.dart';
 import 'package:PiliPlus/pages/common/reply/reply_footer_mixin.dart';
 import 'package:PiliPlus/pages/common/reply/vote/reply_vote_item.dart';
 import 'package:PiliPlus/pages/video/reply/controller.dart';
 import 'package:PiliPlus/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:PiliPlus/utils/feed_back.dart';
+import 'package:PiliPlus/utils/num_utils.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -37,9 +36,6 @@ class VideoReplyPanel extends StatefulWidget {
 class _VideoReplyPanelState extends State<VideoReplyPanel>
     with
         AutomaticKeepAliveClientMixin,
-        SingleTickerProviderStateMixin,
-        BaseFabMixin,
-        FabMixin,
         ReplyFooterMixin<VideoReplyPanel, MainListReply> {
   @override
   late ColorScheme colorScheme;
@@ -67,79 +63,190 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
     colorScheme = ColorScheme.of(context);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    return fabAnimWrapper(
-      child: refreshIndicator(
-        onRefresh: controller.onRefresh,
-        isClampingScrollPhysics: widget.isNested,
-        child: ScaffoldLayout(
-          body: CustomScrollView(
-            controller: widget.isNested ? null : controller.scrollController,
-            physics: const AlwaysScrollableScrollPhysics(),
-            key: const PageStorageKey(_VideoReplyPanelState),
-            slivers: [
-              SliverFloatingHeaderWidget(
-                backgroundColor: colorScheme.surface,
-                child: Padding(
-                  padding: const .fromLTRB(12, 2.5, 6, 2.5),
-                  child: Obx(() {
-                    final sortType = controller.sortType.value;
-                    return Row(
-                      mainAxisAlignment: .spaceBetween,
-                      children: [
-                        Text(
-                          sortType.desc,
-                          style: const TextStyle(fontSize: 13),
-                        ),
-                        TextButton.icon(
-                          style: Style.buttonStyle,
-                          onPressed: controller.queryBySort,
-                          icon: Icon(
-                            Icons.sort,
-                            size: 16,
-                            color: colorScheme.secondary,
-                          ),
-                          label: Text(
-                            sortType.descShort,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: colorScheme.secondary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    );
-                  }),
-                ),
-              ),
-              Obx(() => _buildBody(controller.loadingState.value)),
-            ],
+  void _openReplyInput() {
+    feedBack();
+    controller.onReply(
+      null,
+      oid: controller.videoCtr.aid,
+      replyType: controller.replyType,
+      mentionItem: controller.mentionItem,
+    );
+  }
+
+  Widget _buildSortHeader() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+      child: Row(
+        children: [
+          Text(
+            '评论',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: colorScheme.onSurface,
+            ),
           ),
-          fab: SlideTransition(
-            position: fabAnimation,
-            child: ViewSafeArea.bottom(
-              minRight: kFloatingActionButtonMargin,
-              minBottom: kFloatingActionButtonMargin,
-              child: FloatingActionButton(
-                heroTag: null,
-                onPressed: () {
-                  feedBack();
-                  controller.onReply(
-                    null,
-                    oid: controller.videoCtr.aid,
-                    replyType: controller.replyType,
-                    mentionItem: controller.mentionItem,
-                  );
-                },
-                tooltip: '发表评论',
-                child: const Icon(Icons.reply),
+          Obx(() {
+            final count = controller.count.value;
+            if (count <= 0) return const SizedBox.shrink();
+            return Text(
+              ' ${NumUtils.numFormat(count)}',
+              style: TextStyle(
+                fontSize: 12.5,
+                color: colorScheme.outline,
+              ),
+            );
+          }),
+          const Spacer(),
+          Obx(() {
+            final sortType = controller.sortType.value;
+            if (sortType == ReplySortType.select) {
+              return Text(
+                '精选',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.onSurface,
+                ),
+              );
+            }
+            final isHot = sortType == ReplySortType.hot;
+            final isTime = sortType == ReplySortType.time;
+            return Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: isHot ? null : controller.queryBySort,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    child: Text(
+                      '最热',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: isHot ? FontWeight.w600 : FontWeight.w400,
+                        color: isHot
+                            ? colorScheme.onSurface
+                            : colorScheme.outline,
+                      ),
+                    ),
+                  ),
+                ),
+                Container(
+                  width: 0.5,
+                  height: 11,
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  color: colorScheme.outlineVariant,
+                ),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: isTime ? null : controller.queryBySort,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    child: Text(
+                      '最新',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: isTime ? FontWeight.w600 : FontWeight.w400,
+                        color: isTime
+                            ? colorScheme.onSurface
+                            : colorScheme.outline,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBottomInputBar() {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        border: Border(
+          top: BorderSide(
+            width: 0.5,
+            color: colorScheme.outlineVariant,
+          ),
+        ),
+      ),
+      child: ViewSafeArea.bottom(
+        child: SizedBox(
+          height: 48,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            child: Material(
+              color: colorScheme.onInverseSurface,
+              borderRadius: const BorderRadius.all(Radius.circular(18)),
+              child: InkWell(
+                borderRadius: const BorderRadius.all(Radius.circular(18)),
+                onTap: _openReplyInput,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '发一条友善的评论',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: colorScheme.outline,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.sentiment_satisfied_alt_outlined,
+                        size: 19,
+                        color: colorScheme.outline,
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return Column(
+      children: [
+        Expanded(
+          child: refreshIndicator(
+            onRefresh: controller.onRefresh,
+            isClampingScrollPhysics: widget.isNested,
+            child: CustomScrollView(
+              controller: widget.isNested ? null : controller.scrollController,
+              physics: const AlwaysScrollableScrollPhysics(),
+              key: const PageStorageKey(_VideoReplyPanelState),
+              slivers: [
+                SliverFloatingHeaderWidget(
+                  backgroundColor: colorScheme.surface,
+                  child: _buildSortHeader(),
+                ),
+                Obx(() => _buildBody(controller.loadingState.value)),
+              ],
+            ),
+          ),
+        ),
+        _buildBottomInputBar(),
+      ],
     );
   }
 
