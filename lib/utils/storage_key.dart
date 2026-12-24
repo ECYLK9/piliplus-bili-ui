@@ -167,6 +167,7 @@ abstract final class SettingBoxKey {
       blockReplyAtCount = 'blockReplyAtCount',
       filterIntro = 'filterIntro',
       showRefreshFAB = 'showRefreshFAB',
+      officialVideoLayout = 'officialVideoLayout',
       autoWearMedal = 'autoWearMedal';
 
   static const String superChatType = 'superChatType',

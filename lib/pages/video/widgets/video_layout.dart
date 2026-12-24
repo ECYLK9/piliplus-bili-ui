@@ -17,6 +17,8 @@
 
 // ignore_for_file: library_private_types_in_public_api
 
+import 'dart:math' as math;
+
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/slotted_helper.dart';
 import 'package:PiliPlus/pages/video/widgets/video_layout_constraints.dart';
@@ -42,6 +44,8 @@ class VideoLayout
     required this.isVertical,
     required this.isPortrait,
     required this.isFullScreen,
+    this.isOfficialLayout = false,
+    this.isSideCollapsed = false,
   });
 
   final VideoLayoutType layoutType;
@@ -55,6 +59,8 @@ class VideoLayout
   final bool isVertical;
   final bool isPortrait;
   final bool isFullScreen;
+  final bool isOfficialLayout;
+  final bool isSideCollapsed;
 
   @override
   Iterable<_VideoType> get slots => _VideoType.values;
@@ -75,6 +81,8 @@ class VideoLayout
       isVertical: isVertical,
       isPortrait: isPortrait,
       isFullScreen: isFullScreen,
+      isOfficialLayout: isOfficialLayout,
+      isSideCollapsed: isSideCollapsed,
     );
   }
 
@@ -88,7 +96,9 @@ class VideoLayout
       ..padding = padding
       ..isVertical = isVertical
       ..isPortrait = isPortrait
-      ..isFullScreen = isFullScreen;
+      ..isFullScreen = isFullScreen
+      ..isOfficialLayout = isOfficialLayout
+      ..isSideCollapsed = isSideCollapsed;
   }
 }
 
@@ -105,6 +115,8 @@ class _RenderVideoLayout extends RenderBox
     required this._isVertical,
     required this._isPortrait,
     required this._isFullScreen,
+    required this._isOfficialLayout,
+    required this._isSideCollapsed,
   });
 
   VideoLayoutType _layoutType;
@@ -146,6 +158,22 @@ class _RenderVideoLayout extends RenderBox
     markNeedsLayout();
   }
 
+  bool _isOfficialLayout;
+  bool get isOfficialLayout => _isOfficialLayout;
+  set isOfficialLayout(bool value) {
+    if (_isOfficialLayout == value) return;
+    _isOfficialLayout = value;
+    markNeedsLayout();
+  }
+
+  bool _isSideCollapsed;
+  bool get isSideCollapsed => _isSideCollapsed;
+  set isSideCollapsed(bool value) {
+    if (_isSideCollapsed == value) return;
+    _isSideCollapsed = value;
+    markNeedsLayout();
+  }
+
   @override
   void performLayout() {
     final constraints = this.constraints;
@@ -173,50 +201,103 @@ class _RenderVideoLayout extends RenderBox
       setOffset(appBar, .zero);
     }
 
-    double playerWidth, playerHeight, rightWidth;
+    final availableHeight = maxHeight - appBarSize.height;
+
     if (isFullScreen) {
-      playerWidth = maxWidth;
-      playerHeight = maxHeight;
-      rightWidth = 0.0;
-    } else {
-      playerWidth =
-          clampDouble(maxHeight / maxWidth * 1.08, 0.5, 0.7) * maxWidth;
-      rightWidth = maxWidth - playerWidth;
-      if (maxWidth >= 720) {
-        rightWidth = clampDouble(rightWidth, 360, 425);
-        playerWidth = maxWidth - rightWidth;
-      }
-      playerHeight = (playerWidth - padding.left) / Style.aspectRatio16x9;
+      final player = this.player
+        ..layout(BoxConstraints.tight(Size(maxWidth, maxHeight)));
+      setOffset(player, .zero);
+      return;
     }
 
-    final player = this.player;
-    final playerSize = Size(
-      isFullScreen ? playerWidth : playerWidth - padding.left,
-      playerHeight,
-    );
-    player.layout(BoxConstraints.tight(playerSize));
-    setOffset(
-      player,
-      Offset(isFullScreen ? 0.0 : padding.left, appBarSize.height),
-    );
+    if (_isOfficialLayout) {
+      if (_isSideCollapsed) {
+        final player = this.player
+          ..layout(
+            BoxConstraints.tight(
+              Size(maxWidth - padding.horizontal, availableHeight),
+            ),
+          );
+        setOffset(player, Offset(padding.left, appBarSize.height));
+        return;
+      }
 
-    if (!isFullScreen) {
+      final rightWidth = clampDouble(maxWidth * 0.28, 360, 420);
+      final playerWidth = maxWidth - rightWidth;
+      final player = this.player
+        ..layout(
+          BoxConstraints.tight(
+            Size(playerWidth - padding.left, availableHeight),
+          ),
+        );
+      setOffset(player, Offset(padding.left, appBarSize.height));
+
+      final body = this.body
+        ..layout(
+          BoxConstraints.tight(
+            Size(rightWidth - padding.right, availableHeight),
+          ),
+        );
+      setOffset(body, Offset(playerWidth, appBarSize.height));
+      return;
+    }
+
+    if (_isSideCollapsed) {
+      final playerWidth = maxWidth - padding.right;
+      final playerHeight = math.min(
+        (playerWidth - padding.left) / Style.aspectRatio16x9,
+        availableHeight * 0.72,
+      );
+      final player = this.player
+        ..layout(
+          BoxConstraints.tight(
+            Size(playerWidth - padding.left, playerHeight),
+          ),
+        );
+      setOffset(player, Offset(padding.left, appBarSize.height));
+
       final intro = this.intro;
       if (intro != null) {
         final dy = appBarSize.height + playerHeight;
-        final introSize = Size(playerWidth - padding.left, maxHeight - dy);
-        intro.layout(BoxConstraints.tight(introSize));
+        intro.layout(
+          BoxConstraints.tight(
+            Size(playerWidth - padding.left, maxHeight - dy),
+          ),
+        );
         setOffset(intro, Offset(padding.left, dy));
       }
-
-      final body = this.body;
-      final bodySize = Size(
-        rightWidth - padding.right,
-        maxHeight - appBarSize.height,
-      );
-      body.layout(BoxConstraints.tight(bodySize));
-      setOffset(body, Offset(playerWidth, appBarSize.height));
+      return;
     }
+
+    double playerWidth =
+        clampDouble(maxHeight / maxWidth * 1.08, 0.5, 0.7) * maxWidth;
+    double rightWidth = maxWidth - playerWidth;
+    if (maxWidth >= 720) {
+      rightWidth = clampDouble(rightWidth, 360, 425);
+      playerWidth = maxWidth - rightWidth;
+    }
+    final playerHeight = (playerWidth - padding.left) / Style.aspectRatio16x9;
+
+    final player = this.player
+      ..layout(
+        BoxConstraints.tight(Size(playerWidth - padding.left, playerHeight)),
+      );
+    setOffset(player, Offset(padding.left, appBarSize.height));
+
+    final intro = this.intro;
+    if (intro != null) {
+      final dy = appBarSize.height + playerHeight;
+      intro.layout(
+        BoxConstraints.tight(Size(playerWidth - padding.left, maxHeight - dy)),
+      );
+      setOffset(intro, Offset(padding.left, dy));
+    }
+
+    final body = this.body
+      ..layout(
+        BoxConstraints.tight(Size(rightWidth - padding.right, availableHeight)),
+      );
+    setOffset(body, Offset(playerWidth, appBarSize.height));
   }
 
   @override
@@ -230,8 +311,12 @@ class _RenderVideoLayout extends RenderBox
     doPaint(player);
     doPaint(appBar);
     if (!_isFullScreen) {
-      doPaint(body);
-      doPaint(intro);
+      if (!_isSideCollapsed) {
+        doPaint(body);
+      }
+      if (!_isOfficialLayout) {
+        doPaint(intro);
+      }
     }
   }
 
@@ -239,23 +324,33 @@ class _RenderVideoLayout extends RenderBox
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
     if (_isFullScreen) {
       return onHitTest(player, result, position: position);
-    } else {
-      for (final child in children) {
-        final isHit = onHitTest(child, result, position: position);
-        if (isHit) return true;
-      }
+    }
+    if (onHitTest(player, result, position: position)) return true;
+    final appBar = this.appBar;
+    if (appBar != null && onHitTest(appBar, result, position: position)) {
+      return true;
+    }
+    if (!_isSideCollapsed && onHitTest(body, result, position: position)) {
+      return true;
+    }
+    final intro = this.intro;
+    if (!_isOfficialLayout &&
+        intro != null &&
+        onHitTest(intro, result, position: position)) {
+      return true;
     }
     return false;
   }
 
   @override
   void visitChildren(RenderObjectVisitor visitor) {
-    if (_isFullScreen) {
-      visitor(player);
-      final appBar = this.appBar;
-      if (appBar != null) visitor(appBar);
-    } else {
-      children.forEach(visitor);
+    visitor(player);
+    final appBar = this.appBar;
+    if (appBar != null) visitor(appBar);
+    if (!_isFullScreen) {
+      if (!_isSideCollapsed) visitor(body);
+      final intro = this.intro;
+      if (!_isOfficialLayout && intro != null) visitor(intro);
     }
   }
 }

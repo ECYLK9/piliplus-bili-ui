@@ -131,16 +131,10 @@ class VideoCardV extends StatelessWidget {
     if (isDesktop) {
       return _DesktopHoverVideoCard(
         menu: videoItem.goto == 'av'
-            ? Positioned(
-                right: -4,
-                bottom: -2,
-                width: 28,
-                height: 28,
-                child: VideoPopupMenu(
-                  iconSize: 16,
-                  videoItem: videoItem,
-                  onRemove: onRemove,
-                ),
+            ? VideoPopupMenu(
+                iconSize: 16,
+                videoItem: videoItem,
+                onRemove: onRemove,
               )
             : null,
         child: Material(
@@ -371,7 +365,21 @@ class _DesktopHoverVideoCardState extends State<_DesktopHoverVideoCard> {
         clipBehavior: Clip.none,
         children: [
           widget.child,
-          if (widget.menu != null && _hovered) widget.menu!,
+          if (widget.menu != null)
+            Positioned(
+              right: -4,
+              bottom: -2,
+              width: 28,
+              height: 28,
+              child: IgnorePointer(
+                ignoring: !_hovered,
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 120),
+                  opacity: _hovered ? 1.0 : 0.0,
+                  child: widget.menu!,
+                ),
+              ),
+            ),
         ],
       ),
     );

@@ -187,6 +187,13 @@ List<SettingsModel> get styleSettings => [
     setKey: SettingBoxKey.darkVideoPage,
     defaultVal: false,
   ),
+  const SwitchModel(
+    title: '官方B站横屏播放页布局',
+    subtitle: '开启：左侧全高播放器 + 右侧可收起「简介/评论」栏；关闭：原版 PiliPlus 布局',
+    leading: Icon(Icons.view_sidebar_outlined),
+    setKey: SettingBoxKey.officialVideoLayout,
+    defaultVal: true,
+  ),
   SwitchModel(
     title: '动态页启用瀑布流',
     subtitle: '关闭会显示为单列',

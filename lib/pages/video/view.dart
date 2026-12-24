@@ -76,6 +76,7 @@ import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
+import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:PiliPlus/utils/theme_utils.dart';
 import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
@@ -137,9 +138,13 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   bool get isFullScreen =>
       videoDetailController.plPlayerController.isFullScreen.value;
 
+  late final bool _useOfficialLayout = Pref.officialVideoLayout;
+  final RxBool _sidePanelCollapsed = false.obs;
+
   bool get _shouldShowSeasonPanel {
     if (videoDetailController.isFileSource ||
         isPortrait ||
+        _useOfficialLayout ||
         !videoDetailController.plPlayerController.horizontalSeasonPanel) {
       return false;
     }
@@ -1206,12 +1211,15 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
     final showIntro =
         videoDetailController.isUgc && videoDetailController.showRelatedVideo;
+    final useOfficial = _useOfficialLayout;
 
     return Obx(
       () => VideoLayout(
         layoutType: layoutType,
         appBar: removeAppBar(isFullScreen) ? null : appBar,
         player: videoPlayer(),
+        isOfficialLayout: useOfficial,
+        isSideCollapsed: _sidePanelCollapsed.value,
         body: DecoratedBox(
           decoration: BoxDecoration(
             border: Border(
@@ -1225,14 +1233,25 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
             key: videoDetailController.childKey,
             body: ScaffoldLayout(
               appBar: buildTabBar(
-                introText: '相关视频',
-                showIntro: videoDetailController.isFileSource ? true : showIntro,
+                introText: useOfficial ? '简介' : '相关视频',
+                showIntro: useOfficial
+                    ? true
+                    : (videoDetailController.isFileSource ? true : showIntro),
+                showCollapseBtn: true,
               ),
               body: tabBarView(
                 controller: videoDetailController.tabCtr,
                 children: [
                   if (videoDetailController.isFileSource)
                     localIntroPanel()
+                  else if (useOfficial)
+                    KeepAliveWrapper(
+                      child: videoIntro(
+                        needRelated: true,
+                        needCtr: true,
+                        forcePortraitLayout: true,
+                      ),
+                    )
                   else if (showIntro)
                     KeepAliveWrapper(
                       child: CustomScrollView(
@@ -1258,7 +1277,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         isPortrait: isPortrait,
         isFullScreen: isFullScreen || isPipMode,
         isVertical: videoDetailController.isVertical.value,
-        intro: videoIntro(needRelated: false, needCtr: false),
+        intro: useOfficial ? null : videoIntro(needRelated: false, needCtr: false),
       ),
     );
   }
@@ -1297,6 +1316,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     bool needIndicator = true,
     String? introText,
     bool showIntro = true,
+    bool showCollapseBtn = false,
     VoidCallback? onTap,
   }) {
     final tabs = [
@@ -1408,7 +1428,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
               ),
             Container(
               height: 30,
-              margin: const EdgeInsets.only(right: 12),
+              margin: EdgeInsets.only(right: showCollapseBtn ? 4 : 12),
               decoration: BoxDecoration(
                 color: colorScheme.onInverseSurface,
                 borderRadius: const BorderRadius.all(Radius.circular(15)),
@@ -1485,6 +1505,24 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                 ],
               ),
             ),
+            if (showCollapseBtn)
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: SizedBox(
+                  width: 30,
+                  height: 30,
+                  child: IconButton(
+                    padding: EdgeInsets.zero,
+                    tooltip: '收起右侧栏',
+                    icon: Icon(
+                      Icons.last_page_rounded,
+                      size: 19,
+                      color: colorScheme.outline,
+                    ),
+                    onPressed: () => _sidePanelCollapsed.value = true,
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -1621,6 +1659,46 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
         Obx(_buildSteinEdge),
 
+        if (!isPortrait && !isFullScreen)
+          Positioned(
+            right: 0,
+            top: 0,
+            bottom: 0,
+            child: Center(
+              child: Obx(() {
+                final collapsed = _sidePanelCollapsed.value;
+                return Tooltip(
+                  message: collapsed ? '展开简介与评论' : '收起右侧栏',
+                  child: Material(
+                    color: Colors.black.withValues(
+                      alpha: collapsed ? 0.55 : 0.28,
+                    ),
+                    borderRadius: const BorderRadius.horizontal(
+                      left: Radius.circular(8),
+                    ),
+                    child: InkWell(
+                      borderRadius: const BorderRadius.horizontal(
+                        left: Radius.circular(8),
+                      ),
+                      onTap: _sidePanelCollapsed.toggle,
+                      child: SizedBox(
+                        width: 18,
+                        height: 52,
+                        child: Icon(
+                          collapsed
+                              ? Icons.chevron_left_rounded
+                              : Icons.chevron_right_rounded,
+                          size: 16,
+                          color: Colors.white.withValues(alpha: 0.9),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
+
         ?overlay,
       ],
     );
@@ -1714,11 +1792,13 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   Widget videoIntro({
     bool needRelated = true,
     bool needCtr = true,
+    bool forcePortraitLayout = false,
   }) {
     if (videoDetailController.isFileSource) {
       return localIntroPanel(needCtr: needCtr);
     }
 
+    final effectiveIsPortrait = isPortrait || forcePortraitLayout;
     Widget child = CustomScrollView(
       key: const PageStorageKey(CommonIntroController),
       controller: needCtr
@@ -1733,7 +1813,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
             showAiBottomSheet: showAiBottomSheet,
             showEpisodes: showEpisodes,
             onShowMemberPage: onShowMemberPage,
-            isPortrait: isPortrait,
+            isPortrait: effectiveIsPortrait,
           ),
           if (needRelated && videoDetailController.showRelatedVideo) ...[
             SliverToBoxAdapter(
@@ -1755,7 +1835,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
             heroTag: heroTag,
             showEpisodes: showEpisodes,
             showIntroDetail: showIntroDetail,
-            isPortrait: isPortrait,
+            isPortrait: effectiveIsPortrait,
           ),
         SliverToBoxAdapter(
           child: SizedBox(
