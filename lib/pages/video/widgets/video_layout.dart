@@ -46,6 +46,7 @@ class VideoLayout
     required this.isFullScreen,
     this.isOfficialLayout = false,
     this.isSideCollapsed = false,
+    this.appBarHeight,
   });
 
   final VideoLayoutType layoutType;
@@ -61,6 +62,7 @@ class VideoLayout
   final bool isFullScreen;
   final bool isOfficialLayout;
   final bool isSideCollapsed;
+  final double? appBarHeight;
 
   @override
   Iterable<_VideoType> get slots => _VideoType.values;
@@ -83,6 +85,7 @@ class VideoLayout
       isFullScreen: isFullScreen,
       isOfficialLayout: isOfficialLayout,
       isSideCollapsed: isSideCollapsed,
+      appBarHeight: appBarHeight,
     );
   }
 
@@ -98,7 +101,8 @@ class VideoLayout
       ..isPortrait = isPortrait
       ..isFullScreen = isFullScreen
       ..isOfficialLayout = isOfficialLayout
-      ..isSideCollapsed = isSideCollapsed;
+      ..isSideCollapsed = isSideCollapsed
+      ..appBarHeight = appBarHeight;
   }
 }
 
@@ -117,6 +121,7 @@ class _RenderVideoLayout extends RenderBox
     required this._isFullScreen,
     required this._isOfficialLayout,
     required this._isSideCollapsed,
+    this._appBarHeight,
   });
 
   VideoLayoutType _layoutType;
@@ -174,6 +179,14 @@ class _RenderVideoLayout extends RenderBox
     markNeedsLayout();
   }
 
+  double? _appBarHeight;
+  double? get appBarHeight => _appBarHeight;
+  set appBarHeight(double? value) {
+    if (_appBarHeight == value) return;
+    _appBarHeight = value;
+    markNeedsLayout();
+  }
+
   @override
   void performLayout() {
     final constraints = this.constraints;
@@ -196,7 +209,10 @@ class _RenderVideoLayout extends RenderBox
     Size appBarSize = .zero;
     final appBar = this.appBar;
     if (appBar != null) {
-      appBarSize = Size(maxWidth, isFullScreen ? 0.0 : padding.top);
+      appBarSize = Size(
+        maxWidth,
+        isFullScreen ? 0.0 : (_appBarHeight ?? padding.top),
+      );
       appBar.layout(BoxConstraints.tight(appBarSize));
       setOffset(appBar, .zero);
     }
@@ -309,8 +325,8 @@ class _RenderVideoLayout extends RenderBox
     }
 
     doPaint(player);
-    doPaint(appBar);
     if (!_isFullScreen) {
+      doPaint(appBar);
       if (!_isSideCollapsed) {
         doPaint(body);
       }
@@ -345,9 +361,9 @@ class _RenderVideoLayout extends RenderBox
   @override
   void visitChildren(RenderObjectVisitor visitor) {
     visitor(player);
-    final appBar = this.appBar;
-    if (appBar != null) visitor(appBar);
     if (!_isFullScreen) {
+      final appBar = this.appBar;
+      if (appBar != null) visitor(appBar);
       if (!_isSideCollapsed) visitor(body);
       final intro = this.intro;
       if (!_isOfficialLayout && intro != null) visitor(intro);

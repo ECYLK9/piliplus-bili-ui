@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/utils/bili_colors.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
@@ -34,7 +36,12 @@ abstract final class ThemeUtils {
     bool isDark = false,
   }) {
     final fontWeight = Pref.appFontWeight;
-    final fontFamily = FontUtils.fontFamily;
+    final fontFamily =
+        FontUtils.fontFamily ??
+        (Platform.isWindows ? 'Microsoft YaHei UI' : null);
+    final fontFamilyFallback = Platform.isWindows
+        ? const ['Microsoft YaHei', 'Segoe UI', 'PingFang SC']
+        : null;
 
     TextTheme? textTheme;
     if (fontWeight != .normal) {
@@ -62,6 +69,7 @@ abstract final class ThemeUtils {
       useMaterial3: true,
       colorScheme: colorScheme,
       fontFamily: fontFamily,
+      fontFamilyFallback: fontFamilyFallback,
       textTheme: textTheme,
       scaffoldBackgroundColor: colorScheme.surface,
       canvasColor: colorScheme.surface,
