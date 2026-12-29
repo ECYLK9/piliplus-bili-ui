@@ -37,7 +37,8 @@ abstract final class Update {
       final data = res.data[0];
       final int latest =
           DateTime.parse(data['created_at']).millisecondsSinceEpoch ~/ 1000;
-      if (BuildConfig.buildTime >= latest) {
+      // 预留 30 分钟 CI 打包时间窗口，避免刚安装自己构建的版本就误报有更新
+      if (BuildConfig.buildTime + 1800 >= latest) {
         if (!isAuto) {
           SmartDialog.showToast('已是最新版本');
         }

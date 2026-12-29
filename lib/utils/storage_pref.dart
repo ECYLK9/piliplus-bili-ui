@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:PiliPlus/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart'
     show deviceTouchSlop;
 import 'package:PiliPlus/common/widgets/pair.dart';
-import 'package:PiliPlus/http/constants.dart';
+import 'package:PiliPlus/http/sponsor_block_api.dart';
 import 'package:PiliPlus/models/common/bar_hide_type.dart';
 import 'package:PiliPlus/models/common/dynamic/dynamic_badge_mode.dart';
 import 'package:PiliPlus/models/common/dynamic/dynamics_type.dart';
@@ -348,7 +348,7 @@ abstract final class Pref {
 
   static String get blockServer => _setting.get(
     SettingBoxKey.blockServer,
-    defaultValue: HttpString.sponsorBlockBaseUrl,
+    defaultValue: SponsorBlockApi.server,
   );
 
   static bool get blockTrack =>
@@ -1040,6 +1040,11 @@ abstract final class Pref {
   static bool get enableTapDm =>
       _setting.get(SettingBoxKey.enableTapDm, defaultValue: true);
 
+  static bool get enableTwoFingerDoubleTapDm => _setting.get(
+    SettingBoxKey.enableTwoFingerDoubleTapDm,
+    defaultValue: true,
+  );
+
   static bool get showTrayIcon =>
       _setting.get(SettingBoxKey.showTrayIcon, defaultValue: true);
 
@@ -1129,4 +1134,7 @@ abstract final class Pref {
 
   static bool get autoWearMedal =>
       _setting.get(SettingBoxKey.autoWearMedal, defaultValue: false);
+
+  static bool get showImageViewProgress =>
+      _setting.get(SettingBoxKey.showImageViewProgress, defaultValue: true);
 }

@@ -412,7 +412,7 @@ abstract final class Api {
 
   // github 获取最新版
   static const String latestApp =
-      'https://api.github.com/repos/bggRGjQaUbCoE/PiliPlus/releases';
+      'https://api.github.com/repos/ECYLK9/piliplus-bili-ui/releases';
 
   // 多少人在看
   // https://api.bilibili.com/x/player/online/total?aid=913663681&cid=1203559746&bvid=BV1MM4y1s7NZ&ts=56427838
@@ -606,6 +606,18 @@ abstract final class Api {
   /// captcha_key	str	验证秘钥	来自申请验证码的captcha_key（data->captcha_key）
   static const String safeCenterSmsVerify =
       '${HttpString.passBaseUrl}/x/safecenter/login/tel/verify';
+
+  /// 风控验证手机（scene=secLogin 新形态，不含 request_id/source）
+  /// verify_type str sms
+  /// tmp_code str
+  /// captcha_key str
+  /// code str 短信验证码
+  static const String safeCenterSecVerify =
+      '${HttpString.passBaseUrl}/x/safecenter/sec/verify';
+
+  /// 风控验证成功后，用 code 换登录 cookie（响应头 Set-Cookie）
+  static const String webExchangeCookie =
+      '${HttpString.passBaseUrl}/x/passport-login/web/exchange_cookie';
 
   static const String oauth2AccessToken =
       '${HttpString.passBaseUrl}/x/passport-login/oauth2/access_token';
@@ -1047,4 +1059,13 @@ abstract final class Api {
 
   static const String liveEditPlugs =
       '${HttpString.liveBaseUrl}/xlive/web-ucenter/v1/labs/EditPlugs';
+
+  static const String oauthInfo =
+      '${HttpString.passBaseUrl}/x/passport-login/oauth2/info';
+
+  static const String refreshToken =
+      '${HttpString.passBaseUrl}/x/passport-login/oauth2/refresh_token';
+
+  static const String confirmRefresh =
+      '${HttpString.passBaseUrl}/x/passport-login/confirm/refresh';
 }

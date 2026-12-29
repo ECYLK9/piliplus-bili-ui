@@ -69,7 +69,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ inputs.tag || github.event.inputs.tag }}
-          name: "PiliPlus 官方B站UI定制版 (Android + Windows)"
+          name: "PiliPlus 官方B站UI定制版 (${{ inputs.tag || github.event.inputs.tag }})"
           files: |
             PiliPlus_windows_*.zip
             PiliPlus-Win-Setup/PiliPlus_windows_*.exe

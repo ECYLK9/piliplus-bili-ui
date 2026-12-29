@@ -117,8 +117,8 @@ jobs:
               if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.tag != '') }}
               uses: softprops/action-gh-release@v3
               with:
-                  tag_name: ${{ github.event.inputs.tag != '' && github.event.inputs.tag || 'bili-ui-latest' }}
-                  name: ${{ github.event.inputs.tag != '' && github.event.inputs.tag || 'PiliPlus 官方B站UI定制版 (Android + Windows)' }}
+                  tag_name: ${{ github.event.inputs.tag != '' && github.event.inputs.tag || format('v2.2.2-r{0}', github.run_number) }}
+                  name: "PiliPlus 官方B站UI定制版 (${{ github.event.inputs.tag != '' && github.event.inputs.tag || format('v2.2.2-r{0}', github.run_number) }})"
                   files: PiliPlus_android_*.apk
 
             - name: 上传
@@ -161,7 +161,7 @@ jobs:
         uses: ./.github/workflows/win_x64.yml
         permissions: write-all
         with:
-            tag: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.tag != '') && github.event.inputs.tag || 'bili-ui-latest' }}
+            tag: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.tag != '') && github.event.inputs.tag || format('v2.2.2-r{0}', github.run_number) }}
 
     linux_x64:
         if: ${{ github.event.inputs.build_linux_x64 == 'true' }}
