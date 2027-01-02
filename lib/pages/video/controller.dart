@@ -697,6 +697,18 @@ class VideoDetailController extends GetxController
     playerInit();
   }
 
+  /// 视频流异常断流或链接失效时重新获取播放地址并从断点续播
+  Future<void> recoverStream(Duration resumePosition) async {
+    if (isClosed || isFileSource || isQuerying) return;
+    _autoPlay.value = true;
+    defaultST = resumePosition;
+    playedTime = resumePosition;
+    plPlayerController
+      ..isBuffering.value = true
+      ..buffered.value = 0;
+    await queryVideoUrl(fromReset: true);
+  }
+
   Future<void>? initPlayerIfNeeded(bool autoFullScreenFlag) {
     // 播放器由所有视频页共用，本页已关闭或被其他视频页盖住时不再初始化，
     // 返回本页时由 didPopNext 重新初始化

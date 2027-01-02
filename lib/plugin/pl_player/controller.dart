@@ -74,6 +74,7 @@ import 'package:window_manager/window_manager.dart';
 
 typedef PlayCallback = Future<void>? Function();
 typedef PlayOwner = ({String tag, Type? type});
+typedef StreamRecoverCallback = Future<void> Function(Duration resumePosition);
 
 class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   Player? _videoPlayerController;
@@ -561,7 +562,19 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }) {
     _playCallBack = playCallBack;
     _playOwner = playOwner;
+    if (playCallBack == null) {
+      _streamRecoverCallBack = null;
+    }
   }
+
+  static StreamRecoverCallback? _streamRecoverCallBack;
+  static void setStreamRecoverCallBack(StreamRecoverCallback? cb) {
+    _streamRecoverCallBack = cb;
+  }
+
+  int _recoverAttempt = 0;
+  int _lastRecoverPosSec = -1;
+  DateTime? _lastRecoverTime;
 
   static PlayOwner? _playOwner;
   static PlayOwner? get playOwner => _playOwner;
@@ -732,6 +745,9 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }) async {
     try {
       _processing = true;
+      _recoverAttempt = 0;
+      _lastRecoverPosSec = -1;
+      _lastRecoverTime = null;
       this.isLive = isLive;
       _videoType = videoType ?? VideoType.ugc;
       this.width = width;
@@ -886,6 +902,22 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       player.setProperty('force-window', 'no');
     }
 
+    try {
+      // 放宽超时并启用仅限网络错误/5xx 的断点重连（不启用 reconnect_streamed 以免点播分段重置到开头）
+      player
+        ..setProperty('network-timeout', '15')
+        ..setProperty(
+          'stream-lavf-o',
+          'reconnect=1,reconnect_on_network_error=1,reconnect_delay_max=5',
+        );
+      await player.command(const [
+        'change-list',
+        'stream-lavf-o',
+        'append',
+        'reconnect_on_http_error=5xx',
+      ]);
+    } catch (_) {}
+
     player.setMediaHeader(userAgent: BrowserUa.pc, referer: HttpString.baseUrl);
 
     _startListeners(player);
@@ -963,13 +995,73 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     );
   }
 
-  Future<void>? refreshPlayer() {
+  Duration get _effectivePosition {
+    final statePos = _videoPlayerController?.state.position ?? Duration.zero;
+    if (statePos > Duration.zero) return statePos;
+    return Duration(seconds: position.value);
+  }
+
+  bool _canAutoRecover(int posSec) {
+    if (isLive || isFileSource || _playerCount == 0 || _processing) {
+      return false;
+    }
+    final now = DateTime.now();
+    final withinWindow =
+        _lastRecoverTime != null &&
+        now.difference(_lastRecoverTime!) < const Duration(seconds: 30);
+    final sameSpot =
+        _lastRecoverPosSec >= 0 && (posSec - _lastRecoverPosSec).abs() <= 3;
+    if (withinWindow && sameSpot && _recoverAttempt >= 2) {
+      return false;
+    }
+    if (!withinWindow) {
+      _recoverAttempt = 0;
+    }
+    return true;
+  }
+
+  void _recoverPlayback({required bool forceRefreshUrl}) {
+    final resumePos = _effectivePosition;
+    final posSec = resumePos.inSeconds;
+    if (!_canAutoRecover(posSec)) return;
+
+    _recoverAttempt += 1;
+    _lastRecoverPosSec = posSec;
+    _lastRecoverTime = DateTime.now();
+
+    final shouldRefreshUrl =
+        (forceRefreshUrl || _recoverAttempt >= 2) &&
+        _streamRecoverCallBack != null;
+    if (shouldRefreshUrl) {
+      SmartDialog.showToast(
+        '视频流中断，正在重新获取播放地址...',
+        displayTime: const Duration(milliseconds: 1200),
+      );
+      _streamRecoverCallBack!(resumePos);
+    } else {
+      SmartDialog.showToast(
+        '视频流中断，正在断点重连...',
+        displayTime: const Duration(milliseconds: 1000),
+      );
+      refreshPlayer(startPosition: resumePos);
+    }
+  }
+
+  Future<void>? refreshPlayer({Duration? startPosition}) {
     if (dataSource is FileSource) {
       return null;
     }
     if (_videoPlayerController case final ctr? when (ctr.current.isNotEmpty)) {
       var media = ctr.current.last;
-      if (!isLive) media = media.copyWith(start: ctr.state.position);
+      if (!isLive) {
+        var resumePos = startPosition ?? ctr.state.position;
+        if (resumePos == Duration.zero && position.value > 0) {
+          resumePos = Duration(seconds: position.value);
+        }
+        if (resumePos > Duration.zero) {
+          media = media.copyWith(start: resumePos);
+        }
+      }
       return ctr.open(media, play: true);
     }
     return null;
@@ -1069,6 +1161,20 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       ///completed
       stream.completed.listen((bool completed) {
         if (completed) {
+          final curPosMs = positionInMilliseconds > 0
+              ? positionInMilliseconds
+              : position.value * 1000;
+          final isPrematureEof =
+              !isLive &&
+              !isFileSource &&
+              durationInMilliseconds > 15000 &&
+              curPosMs > 1000 &&
+              (durationInMilliseconds - curPosMs) > 5000;
+          if (isPrematureEof && _canAutoRecover(curPosMs ~/ 1000)) {
+            _recoverPlayback(forceRefreshUrl: _recoverAttempt >= 1);
+            return;
+          }
+
           playerStatus = .completed;
           _startWakeLockTimer();
 
@@ -1090,6 +1196,12 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
           }
 
           this.position.value = posInSeconds;
+          if (posInSeconds > 0 &&
+              _lastRecoverPosSec >= 0 &&
+              (posInSeconds - _lastRecoverPosSec).abs() >= 10) {
+            _recoverAttempt = 0;
+            _lastRecoverPosSec = -1;
+          }
 
           makeHeartBeat(posInSeconds);
         }
@@ -1140,23 +1252,22 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
             event.startsWith("Can not open external file https://") ||
             //tcp: ffurl_read returned 0xdfb9b0bb
             //tcp: ffurl_read returned 0xffffff99
-            event.startsWith('tcp: ffurl_read returned ')) {
+            event.startsWith('tcp: ffurl_read returned ') ||
+            event.startsWith('tls: ') ||
+            event.contains('HTTP error ') ||
+            event.contains('Error number -')) {
+          final isAuthOrGone =
+              event.contains('HTTP error 403') ||
+              event.contains('HTTP error 404') ||
+              event.contains('HTTP error 410');
           EasyThrottle.throttle(
             'controllerStream.error.listen',
             const Duration(milliseconds: 10000),
-            () => Timer(const Duration(milliseconds: 3000), () {
-              // if (kDebugMode) {
-              //   debugPrint("isBuffering.value: ${isBuffering.value}");
-              // }
-              // if (kDebugMode) {
-              //   debugPrint("_buffered.value: ${_buffered.value}");
-              // }
-              if (isBuffering.value && buffered.value == 0) {
-                SmartDialog.showToast(
-                  '视频链接打开失败，重试中',
-                  displayTime: const Duration(milliseconds: 500),
-                );
-                refreshPlayer();
+            () => Timer(const Duration(milliseconds: 2000), () {
+              final hasNoAheadBuffer = buffered.value <= position.value + 2;
+              if (!playerStatus.isCompleted &&
+                  (isBuffering.value || hasNoAheadBuffer)) {
+                _recoverPlayback(forceRefreshUrl: isAuthOrGone);
               }
             }),
           );
@@ -1421,11 +1532,11 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   void onForward(Duration duration) {
-    onForwardBackward(videoPlayerController!.state.position + duration);
+    onForwardBackward(_effectivePosition + duration);
   }
 
   void onBackward(Duration duration) {
-    onForwardBackward(videoPlayerController!.state.position - duration);
+    onForwardBackward(_effectivePosition - duration);
   }
 
   void multiBackwardStart([_]) {
@@ -1443,9 +1554,16 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   void onForwardBackward(Duration duration) {
-    seekTo(
-      duration.clamp(Duration.zero, videoPlayerController!.state.duration),
-    ).whenComplete(play);
+    final player = videoPlayerController;
+    if (player == null) return;
+    final stateDur = player.state.duration;
+    final maxDur = stateDur > Duration.zero
+        ? stateDur
+        : Duration(milliseconds: durationInMilliseconds);
+    final target = maxDur > Duration.zero
+        ? duration.clamp(Duration.zero, maxDur)
+        : (duration < Duration.zero ? Duration.zero : duration);
+    seekTo(target).whenComplete(play);
   }
 
   void doubleTapFuc(DoubleTapType type) {

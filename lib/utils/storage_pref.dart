@@ -280,7 +280,7 @@ abstract final class Pref {
     if (_setting.get(SettingBoxKey.CDNService) case final String cdnName) {
       return CDNService.values.byName(cdnName);
     }
-    return CDNService.cos;
+    return CDNService.backupUrl;
   }
 
   static String get banWordForRecommend =>
@@ -857,10 +857,12 @@ abstract final class Pref {
   static Map<String, String> initBuffer([double playbackSpeed = 1.0]) {
     final bufSec = Pref.bufferSec * playbackSpeed;
     final bufSiz = (Pref.bufferSize * 0x100000).toStringAsFixed(0);
+    // 限制滞后时间上限为 5 秒，避免缓存满后长时间闲置 HTTP 连接被 CDN/代理断开
+    final hystSec = bufSec / 3 > 5.0 ? 5.0 : bufSec / 3;
     return {
       'cache': 'yes',
       'cache-secs': bufSec.toStringAsFixed(3),
-      'demuxer-hysteresis-secs': (bufSec / 1.5).toStringAsFixed(3),
+      'demuxer-hysteresis-secs': hystSec.toStringAsFixed(3),
       'demuxer-max-bytes': bufSiz,
       'demuxer-max-back-bytes': bufSiz,
     };
@@ -1000,7 +1002,7 @@ abstract final class Pref {
       _setting.get(SettingBoxKey.fullScreenSCScale, defaultValue: 1.0);
 
   static bool get minimizeOnExit =>
-      _setting.get(SettingBoxKey.minimizeOnExit, defaultValue: true);
+      _setting.get(SettingBoxKey.minimizeOnExit, defaultValue: false);
 
   static Size get windowSize {
     final List<double>? size = (_setting.get(SettingBoxKey.windowSize) as List?)

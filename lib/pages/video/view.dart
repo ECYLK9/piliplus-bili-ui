@@ -408,6 +408,9 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
       playCallBack,
       playOwner: (tag: heroTag, type: introController.runtimeType),
     );
+    PlPlayerController.setStreamRecoverCallBack(
+      videoDetailController.recoverStream,
+    );
   }
 
   Future<void>? playCallBack() {

@@ -33,6 +33,7 @@ class WindowController {
   late bool minimizeOnExit = Pref.minimizeOnExit;
   late bool pauseOnMinimize = Pref.pauseOnMinimize;
   late bool isPlaying = false;
+  bool _isClosing = false;
 
   void init() {
     assert(_window == null);
@@ -145,10 +146,22 @@ class WindowController {
   }
 
   Future<void> onClose() async {
-    await GStorage.compact();
-    await GStorage.close();
-    TrayController.instance.dispose();
-    DeviceUtils.exitApp();
+    if (_isClosing) return;
+    _isClosing = true;
+    try {
+      await PlPlayerController.instance
+          ?.pause(notify: false)
+          .timeout(const Duration(milliseconds: 500));
+    } catch (_) {}
+    try {
+      await GStorage.compact().timeout(const Duration(seconds: 2));
+      await GStorage.close().timeout(const Duration(seconds: 2));
+    } catch (_) {} finally {
+      try {
+        TrayController.instance.dispose();
+      } catch (_) {}
+      DeviceUtils.exitApp();
+    }
   }
 
   void _setOpacityOnWindows(double opacity) {

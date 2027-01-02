@@ -43,9 +43,10 @@ List<SettingsModel> get extraSettings => [
   if (PlatformUtils.isDesktop) ...[
     SwitchModel(
       title: '退出时最小化',
+      subtitle: '关闭后点击窗口右上角将直接退出程序，开启则隐藏至系统托盘后台运行',
       leading: const Icon(Icons.exit_to_app),
       setKey: SettingBoxKey.minimizeOnExit,
-      defaultVal: true,
+      defaultVal: false,
       onChanged: (value) => WindowController.instance.minimizeOnExit = value,
     ),
     NormalModel(
